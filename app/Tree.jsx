@@ -7,8 +7,8 @@ const stages = [
   "Pohon rimbun",
   "Pohon berbunga",
 ];
-const phase = (p) =>
-  p >= 1 ? 4 : p >= 0.5 ? 3 : p >= 0.2 ? 2 : p >= 0.05 ? 1 : 0;
+const ages = [0, 1, 7, 21, 45];
+const phase = (days) => ages.findLastIndex((age) => days >= age);
 const clusters = [
   [0, -122, 1, 0],
   [-47, -96, 0.85, 1],
@@ -78,7 +78,7 @@ function Crown({ index, level, uid }) {
 }
 const Plant = memo(function Plant({ progress, uid }) {
   const level = phase(progress),
-    size = 0.45 + 0.55 * Math.sqrt(Math.min(1, progress));
+    size = 0.45 + 0.55 * Math.sqrt(progress / (progress + 12));
   return (
     <g transform={`scale(${size})`}>
       <g className="wood">
@@ -199,31 +199,31 @@ export function Garden({ progress, broken, onClick }) {
     </button>
   );
 }
-export function Preview({ progress, goal }) {
+export function Preview({ progress }) {
   const [sample, choose] = useState(null);
   return (
     <>
       <p>
-        Pohon tumbuh mengikuti waktu tanpa relapse. Saat target {goal} hari
-        tercapai, bunganya mekar.
+        Pohon tumbuh otomatis selama kamu bertahan. Waktu terus berjalan tanpa
+        batas, bahkan setelah pohon berbunga.
       </p>
       <div className="preview">
         <Tree key={sample ?? "now"} progress={sample ?? progress} />
         <strong>{stages[phase(sample ?? progress)]}</strong>
       </div>
       <div className="samples">
-        {[0, 0.05, 0.2, 0.5, 1].map((p) => (
+        {ages.map((p, i) => (
           <button
             key={p}
             className={sample === p ? "tint" : "soft"}
             onClick={() => choose(p)}
           >
-            {p * 100}%
+            {["Tunas", "Kecil", "Muda", "Rimbun", "Mekar"][i]}
           </button>
         ))}
       </div>
       <small>
-        Ketuk persentase untuk melihat setiap tahap. Pratinjau ini tidak
+        Ketuk nama tahap untuk melihat setiap tahap. Pratinjau ini tidak
         mengubah progres.
       </small>
       <button className="wide" onClick={() => choose(null)}>

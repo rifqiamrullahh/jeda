@@ -39,9 +39,6 @@ export async function POST(req) {
         typeof state.name !== "string" ||
         !state.name.trim() ||
         state.name.length > 60 ||
-        !Number.isInteger(state.goal) ||
-        state.goal < 1 ||
-        state.goal > 3650 ||
         !Number.isSafeInteger(state.start) ||
         !Array.isArray(state.events) ||
         !state.events.every(

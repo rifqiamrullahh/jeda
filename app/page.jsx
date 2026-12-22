@@ -12,20 +12,16 @@ import {
   Wind,
   RotateCcw,
   Check,
-  CalendarCheck,
   Dumbbell,
   ArrowRight,
-  Target,
+  CalendarDays,
   Trophy,
   ShieldCheck,
-  ChevronRight,
   X,
   Pencil,
   UserRound,
   Trees,
   Plus,
-  Sunrise,
-  CheckCircle2,
 } from "lucide-react";
 const day = 86400000,
   tasks = [
@@ -54,9 +50,8 @@ function example() {
   return {
     name: "Media sosial",
     task: tasks[0],
-    goal: 30,
     start: n - day * 12 - 29761000,
-    events: [1, 2, 3, 4, 5, 6].map((i) => event("check", n - i * day)),
+    events: [],
   };
 }
 async function api(data) {
@@ -70,7 +65,7 @@ async function api(data) {
   return json;
 }
 const labels = {
-  check: "Check-in harian",
+  check: "Catatan lama",
   reset: "Relapse",
   urge: "Dorongan terlewati",
 };
@@ -140,7 +135,6 @@ function keyFor(u) {
 function HabitCard({ habit, active, now, onClick }) {
   const reset = habit.events.find((e) => e.type === "reset");
   const elapsed = Math.max(0, (now - (reset?.at ?? habit.start)) / day);
-  const pct = Math.min(100, Math.floor((elapsed * 100) / habit.goal));
   const due = habit.events.some((e) => e.type === "reset" && !e.done);
   return (
     <button
@@ -149,16 +143,11 @@ function HabitCard({ habit, active, now, onClick }) {
       aria-pressed={active}
       onClick={onClick}
     >
-      <Tree
-        progress={Math.min(
-          1,
-          Math.floor(elapsed * 86400) / (86400 * habit.goal),
-        )}
-      />
+      <Tree progress={elapsed} />
       <div>
         <strong>{habit.name}</strong>
         <small>
-          {Math.floor(elapsed)} / {habit.goal} hari · {pct}%
+          {Math.floor(elapsed)} hari · {Math.floor(elapsed * 24) % 24} jam
         </small>
         {due && <small className="due">Tugas menunggu</small>}
       </div>
@@ -218,27 +207,20 @@ export default function Home() {
   const data = habits.find((h) => h.id === selected) || habits[0],
     fresh = !data,
     creating = fresh || modal === addTitle,
-    d = data || { name: "", start: now, goal: 30, events: [], task: tasks[0] },
+    d = data || { name: "", start: now, events: [], task: tasks[0] },
     events = d.events;
   const resets = events.filter((e) => e.type === "reset"),
     start = resets[0]?.at || d.start;
   const secs = Math.max(0, Math.floor((now - start) / 1000)),
-    days = Math.floor(secs / 86400),
-    pct = Math.min(100, Math.floor(secs / 864 / d.goal));
-  const progress = Math.min(1, secs / 86400 / d.goal);
+    days = Math.floor(secs / 86400);
+  const progress = secs / 86400;
   const best = resets.reduce(
     (b, e, i) =>
       Math.max(b, Math.floor((e.at - (resets[i + 1]?.at || d.start)) / day)),
     days,
   );
-  const today = local(now),
-    checked = events.some((e) => e.type === "check" && local(e.at) === today);
+  const today = local(now);
   const pending = resets.find((e) => !e.done);
-  const week = Array.from({ length: 7 }, (_, i) => {
-    let date = new Date(now);
-    date.setDate(date.getDate() - 6 + i);
-    return date;
-  });
   function show(m) {
     if (!busy) {
       fail("");
@@ -401,7 +383,7 @@ export default function Home() {
                 <Flame />
                 Waktu tanpa relapse
               </div>
-              <div className="clock">
+              <div className={days >= 1000 ? "clock long" : "clock"}>
                 {[
                   days,
                   Math.floor(secs / 3600) % 24,
@@ -414,17 +396,10 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-              <div className="progress">
-                <div className="row">
-                  <span>
-                    <Target /> Target {d.goal} hari
-                  </span>
-                  <b>{pct === 100 ? "Tercapai!" : pct + "%"}</b>
-                </div>
-                <div className="track">
-                  <div style={{ width: pct + "%" }} />
-                </div>
-              </div>
+              <span className="since">
+                <CalendarDays />
+                Sejak {format(start)}
+              </span>
               <div className="actions">
                 <button
                   className="primary"
@@ -444,96 +419,41 @@ export default function Home() {
                 {cards}
               </div>
             )}
-            <div className="grid">
-              <section>
-                <div className="row">
-                  <h2>
-                    <CalendarCheck />
-                    Check-in harian
-                  </h2>
-                  <button aria-label="Buka riwayat" onClick={() => go(1)}>
-                    Riwayat
-                    <ChevronRight />
-                  </button>
-                </div>
-                <div className="week">
-                  {week.map((date, i) => {
-                    const ev = events.filter(
-                        (e) => local(e.at) === local(date),
-                      ),
-                      reset = ev.some((e) => e.type === "reset"),
-                      ok = ev.some((e) => e.type === "check");
-                    return (
-                      <div key={i} className={i === 6 ? "today" : ""}>
-                        {format(date, { weekday: "short" })}
-                        <span
-                          aria-label={
-                            reset
-                              ? "Relapse"
-                              : ok
-                                ? "Sudah check-in"
-                                : "Belum check-in"
-                          }
-                          className={reset ? "reset" : ok ? "ok" : ""}
-                        >
-                          {reset ? (
-                            <RotateCcw />
-                          ) : ok ? (
-                            <Check />
-                          ) : (
-                            date.getDate()
-                          )}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <button
-                  className="wide tint"
-                  disabled={checked || busy}
-                  onClick={() => show("Check-in harian")}
-                >
-                  <CheckCircle2 />
-                  {checked ? "Sudah check-in hari ini" : "Check-in hari ini"}
+            <section className="consequence">
+              <div className="row">
+                <h2>
+                  {" "}
+                  <ShieldCheck />
+                  Konsekuensi
+                </h2>
+                <button onClick={edit}>
+                  <Pencil />
+                  Ubah
                 </button>
-              </section>
-              <section>
-                <div className="row">
-                  <h2>
-                    <ShieldCheck />
-                    Konsekuensi
-                  </h2>
-                  <button onClick={edit}>
-                    <Pencil />
-                    Ubah
-                  </button>
+              </div>
+              <div className="task">
+                <i>
+                  <Dumbbell />
+                </i>
+                <div>
+                  <strong>{pending?.task || d.task}</strong>
+                  <small>
+                    {pending ? "Menunggu diselesaikan" : "Setiap kali relapse"}
+                  </small>
                 </div>
-                <div className="task">
-                  <i>
-                    <Dumbbell />
-                  </i>
-                  <div>
-                    <strong>{pending?.task || d.task}</strong>
-                    <small>
-                      {pending
-                        ? "Menunggu diselesaikan"
-                        : "Setiap kali relapse"}
-                    </small>
-                  </div>
-                </div>
-                <button
-                  className="wide soft"
-                  onClick={() =>
-                    show(
-                      pending ? "Selesaikan konsekuensi" : "Detail konsekuensi",
-                    )
-                  }
-                >
-                  {pending ? "Selesaikan tugas" : "Detail konsekuensi"}
-                  <ArrowRight />
-                </button>
-              </section>
-            </div>
+              </div>
+              <button
+                className="wide soft"
+                onClick={() =>
+                  show(
+                    pending ? "Selesaikan konsekuensi" : "Detail konsekuensi",
+                  )
+                }
+              >
+                {pending ? "Selesaikan tugas" : "Detail konsekuensi"}
+                <ArrowRight />
+              </button>
+            </section>
             <section className="stats">
               <span>
                 <Trophy />
@@ -552,18 +472,20 @@ export default function Home() {
           </>
         ) : (
           <section>
-            {events.map((e, i) => (
-              <article key={i}>
-                <strong>{labels[e.type]}</strong>
-                <small>{format(e.at)}</small>
-                {e.note && <p>{e.note}</p>}
-                {e.task && (
-                  <p>
-                    {e.task} · {e.done ? "Selesai" : "Menunggu"}
-                  </p>
-                )}
-              </article>
-            ))}
+            {events
+              .filter((e) => e.type !== "check" || e.note.trim())
+              .map((e, i) => (
+                <article key={i}>
+                  <strong>{labels[e.type]}</strong>
+                  <small>{format(e.at)}</small>
+                  {e.note && <p>{e.note}</p>}
+                  {e.task && (
+                    <p>
+                      {e.task} · {e.done ? "Selesai" : "Menunggu"}
+                    </p>
+                  )}
+                </article>
+              ))}
             <article>Mulai · {format(d.start)}</article>
           </section>
         )}
@@ -581,7 +503,6 @@ export default function Home() {
         >
           {[
             "Catat relapse",
-            "Check-in harian",
             "Jeda sejenak",
             "Selesaikan konsekuensi",
             "Detail konsekuensi",
@@ -591,9 +512,7 @@ export default function Home() {
               <Trees /> {d.name}
             </small>
           )}
-          {dialog === "Pertumbuhan pohon" && (
-            <Preview progress={progress} goal={d.goal} />
-          )}
+          {dialog === "Pertumbuhan pohon" && <Preview progress={progress} />}
           {dialog === listTitle && (
             <>
               <div className="choices">{cards}</div>
@@ -621,7 +540,6 @@ export default function Home() {
                   events: creating ? [] : d.events,
                   start,
                   name: f.name.trim(),
-                  goal: Number(f.goal),
                   task: f.task,
                 });
               })}
@@ -657,17 +575,6 @@ export default function Home() {
                   Mengubah nama tetap mempertahankan seluruh riwayat.
                 </small>
               )}
-              <label>
-                Target (hari)
-                <input
-                  type="number"
-                  required
-                  name="goal"
-                  defaultValue={creating ? 30 : d.goal}
-                  min="1"
-                  max="3650"
-                />
-              </label>
               {taskSelect(creating ? tasks[0] : d.task)}
               <button disabled={busy} className="primary">
                 Simpan
@@ -750,40 +657,24 @@ export default function Home() {
               </button>
             </>
           )}
-          {["Check-in harian", "Catat relapse"].includes(dialog) && (
-            <form
-              onSubmit={submit((f) =>
-                log(
-                  dialog === "Catat relapse" ? "reset" : "check",
-                  f.note,
-                  f.task,
-                ),
-              )}
-            >
-              {dialog === "Catat relapse" ? (
-                <>
-                  <p>
-                    Pohon ini akan runtuh dan tumbuh kembali dari tunas. Hanya
-                    hitungan kebiasaan ini yang kembali ke nol. Rekor dan
-                    riwayat tetap tersimpan.
-                  </p>
-                  {taskSelect(d.task)}
-                  <small>
-                    Pilih yang nyaman untuk kondisi Anda. Tugas dapat diganti
-                    kapan saja.
-                  </small>
-                </>
-              ) : (
-                <p>Apa yang membantu Anda bertahan hari ini?</p>
-              )}
+          {dialog === "Catat relapse" && (
+            <form onSubmit={submit((f) => log("reset", f.note, f.task))}>
+              <p>
+                Pohon ini akan runtuh dan tumbuh kembali dari tunas. Hanya
+                hitungan kebiasaan ini yang kembali ke nol. Rekor dan riwayat
+                tetap tersimpan.
+              </p>
+              {taskSelect(d.task)}
+              <small>
+                Pilih yang nyaman untuk kondisi Anda. Tugas dapat diganti kapan
+                saja.
+              </small>
               <label>
-                {dialog === "Catat relapse" ? "Pemicu" : "Catatan"} (opsional)
+                Pemicu (opsional)
                 <textarea name="note" maxLength="500" />
               </label>
               <button disabled={busy} className="primary">
-                {dialog === "Catat relapse"
-                  ? "Konfirmasi relapse"
-                  : "Simpan check-in"}
+                Konfirmasi relapse
               </button>
             </form>
           )}

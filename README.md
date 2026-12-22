@@ -4,7 +4,7 @@ Aplikasi Next.js dan CSS responsif untuk memantau beberapa kebiasaan per akun. B
 
 ## Mengelola kebiasaan
 
-Pilih **Tambah kebiasaan** untuk menentukan nama, waktu mulai, target dan konsekuensi. Tekan kartu pohon atau nama kebiasaan untuk berpindah. Pengaturan, riwayat, check-in dan relapse berlaku untuk kebiasaan aktif. Pilihan terakhir diingat per akun di perangkat tersebut.
+Pilih **Tambah kebiasaan** untuk menentukan nama, waktu mulai dan konsekuensi. Tekan kartu pohon atau nama kebiasaan untuk berpindah. Pengaturan, riwayat dan relapse berlaku untuk kebiasaan aktif. Pilihan terakhir diingat per akun di perangkat tersebut.
 
 Data lama otomatis dibaca sebagai kebiasaan pertama. Saat disimpan, kolom JSONB yang sudah ada menyimpan daftar kebiasaan dengan ID masing-masing. Muat ulang tab lama sebelum melakukan perubahan.
 
@@ -17,7 +17,7 @@ Data lama otomatis dibaca sebagai kebiasaan pertama. Saat disimpan, kolom JSONB 
 
 ## Perilaku
 
-- Durasi dihitung dari waktu mulai atau relapse terakhir. Check-in harian memakai tanggal lokal perangkat. Rekor dihitung dalam periode 24 jam penuh.
+- Durasi dihitung dari waktu mulai atau relapse terakhir. Progres berjalan otomatis tanpa batas hari. Pohon yang sudah berbunga tetap tumbuh dan hitungan hanya dimulai ulang saat relapse dikonfirmasi. Rekor dihitung dalam periode 24 jam penuh.
 - Jeda 60 detik bisa diulang. Dorongan terlewati dicatat setelah dikonfirmasi.
 - Setiap relapse memiliki tugas yang bisa diganti. Selesaikan tugas terbaru untuk melihat tugas sebelumnya.
 - Kata sandi diproses dengan scrypt. Sesi memakai cookie HttpOnly selama 30 hari. Catatan akun tersimpan di PostgreSQL dan dapat dibaca administrator database. Perubahan bersamaan diperiksa berdasarkan versi.

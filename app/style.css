@@ -77,8 +77,7 @@ main {
 }
 .bar,
 .row,
-.stats,
-.week {
+.stats {
   justify-content: space-between;
 }
 .bar {
@@ -132,7 +131,6 @@ h2 {
 h2 svg,
 .habit svg:first-child,
 .row > button:not(.habit),
-.progress b,
 .stats svg {
   color: var(--mint);
 }
@@ -201,21 +199,6 @@ small {
   color: #c2d3e7;
   font-size: 14px;
 }
-.progress {
-  max-width: 392px;
-  font-size: 14px;
-}
-.track {
-  height: 7px;
-  background: #30485d;
-  border-radius: 9px;
-  margin: 12px 0 27px;
-}
-.track div {
-  background: var(--mint);
-  border-radius: 9px;
-  height: 100%;
-}
 .actions {
   gap: 13px;
 }
@@ -231,60 +214,33 @@ small {
   color: #062724;
   font-weight: 750;
 }
-.grid {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 20px;
+.consequence {
   margin: 20px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 24px;
 }
-.grid section {
-  display: flex;
-  flex-direction: column;
+.consequence .row {
+  grid-column: 1/-1;
 }
-.grid .row button {
+.consequence .wide {
+  margin: 0;
+}
+.consequence .row button {
   font-size: 13px;
   gap: 5px;
 }
-.grid .row button svg {
+.consequence .row button svg {
   width: 16px;
 }
 .wide {
   width: 100%;
   margin-top: auto;
 }
-.week {
-  display: flex;
-  margin: 15px 0 24px;
-  color: var(--dim);
-  font-size: 13px;
-  text-align: center;
-}
-.week span,
-i {
-  background: #1b293e;
-  width: 40px;
-  height: 40px;
-  justify-content: center;
-  border-radius: 50%;
-  margin-top: 10px;
-}
-.week .ok {
-  background: #15443f;
-  color: var(--mint);
-}
-.week .reset {
-  color: #ffb39d;
-}
-.today span {
-  outline: 2px solid var(--mint);
-  color: var(--mint);
-}
-.today {
-  color: var(--mint);
-}
 .task {
   gap: 16px;
-  margin: 22px 0 25px;
+  margin: 0;
 }
 .task strong {
   font-size: 19px;
@@ -386,7 +342,7 @@ dialog button.wide {
   color: #ffa995;
 }
 @media (max-width: 820px) {
-  .grid {
+  .consequence {
     grid-template-columns: 1fr;
   }
   .stats {
@@ -430,9 +386,6 @@ dialog button.wide {
   .clock div + div:before {
     left: -19px;
   }
-  .progress {
-    max-width: 310px;
-  }
 }
 @media (max-width: 580px) {
   h1 {
@@ -469,12 +422,6 @@ dialog button.wide {
     left: -5vw;
     top: 5px;
   }
-  .progress {
-    max-width: none;
-  }
-  .track {
-    margin-bottom: 20px;
-  }
   .actions {
     gap: 7px;
   }
@@ -487,21 +434,9 @@ dialog button.wide {
   section {
     padding: 15px;
   }
-  .grid {
+  .consequence {
     gap: 14px;
     margin: 14px 0;
-  }
-  .week span {
-    width: 9vw;
-    height: 9vw;
-    max-width: 42px;
-    max-height: 42px;
-  }
-  .week {
-    font-size: 12px;
-  }
-  .task {
-    margin: 12px 0 22px;
   }
   .demo {
     font-size: 11px;
@@ -703,9 +638,6 @@ dialog {
     padding: 5px 10px;
     font-size: 12px;
   }
-  .progress {
-    max-width: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .tree * {
@@ -839,4 +771,35 @@ dialog .addHabit {
   color: var(--mint);
   margin-bottom: 14px;
   font-weight: 700;
+}
+
+.since {
+  font-size: 14px;
+  color: #c7d9ec;
+  margin: 0 0 24px;
+}
+.since svg {
+  color: var(--mint);
+}
+.clock.long div {
+  font-size: min(4vw, 48px);
+}
+@media (max-width: 700px) {
+  .clock.long div {
+    font-size: min(7.5vw, 40px);
+  }
+  .clock.long div + div:before {
+    left: -4.5vw;
+  }
+  .since {
+    font-size: 13px;
+  }
+}
+@media (max-width: 420px) {
+  .samples {
+    gap: 4px;
+  }
+  .samples button {
+    font-size: 11px;
+  }
 }
