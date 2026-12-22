@@ -1,4 +1,5 @@
 "use client";
+import { Garden, Preview } from "./Tree";
 import { useEffect, useState, useRef } from "react";
 import {
   Waves,
@@ -31,6 +32,7 @@ const day = 86400000,
     "Jalan santai 5 menit",
     "Tulis 3 pemicu dan solusinya",
     "Rapikan meja 5 menit",
+    "Simpan ponsel selama 15 menit",
   ];
 const pad = (n) => String(n).padStart(2, "0");
 function local(t) {
@@ -71,6 +73,38 @@ const labels = {
   reset: "Relapse",
   urge: "Dorongan terlewati",
 };
+function TaskPicker({ value }) {
+  const [choice, select] = useState(tasks.includes(value) ? value : "custom");
+  return (
+    <>
+      <label>
+        Konsekuensi
+        <select
+          name={choice === "custom" ? undefined : "task"}
+          value={choice}
+          onChange={(e) => select(e.target.value)}
+        >
+          {tasks.map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+          <option value="custom">Tulis sendiri…</option>
+        </select>
+      </label>
+      {choice === "custom" && (
+        <label>
+          Tugas khusus
+          <input
+            required
+            name="task"
+            maxLength={100}
+            defaultValue={tasks.includes(value) ? "" : value}
+            placeholder="Misalnya, baca buku 10 halaman"
+          />
+        </label>
+      )}
+    </>
+  );
+}
 function Modal({ title, close, children }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -98,6 +132,12 @@ function Modal({ title, close, children }) {
   );
 }
 export default function Home() {
+  const [broken, breakTree] = useState(null);
+  useEffect(() => {
+    if (!broken) return;
+    const t = setTimeout(() => breakTree(null), 2450);
+    return () => clearTimeout(t);
+  }, [broken]);
   const [now, time] = useState(0),
     [user, setUser] = useState({}),
     [data, set] = useState(null),
@@ -112,6 +152,7 @@ export default function Home() {
     let t = setInterval(() => time(Date.now()), 1000);
     api({ action: "read" })
       .then((u) => {
+        breakTree(null);
         setUser(u);
         set(
           u.id
@@ -133,6 +174,7 @@ export default function Home() {
   const secs = Math.max(0, Math.floor((now - start) / 1000)),
     days = Math.floor(secs / 86400),
     pct = Math.min(100, Math.floor(secs / 864 / d.goal));
+  const progress = Math.min(1, secs / 86400 / d.goal);
   const best = resets.reduce(
     (b, e, i) =>
       Math.max(b, Math.floor((e.at - (resets[i + 1]?.at || d.start)) / day)),
@@ -176,6 +218,11 @@ export default function Home() {
         });
         setUser({ ...user, version: r.version });
       } else localStorage.setItem("jeda-example", JSON.stringify(next));
+      if (
+        next.events.length > events.length &&
+        next.events[0]?.type === "reset"
+      )
+        breakTree({ progress });
       set(next);
       open("");
       time(Date.now());
@@ -190,6 +237,7 @@ export default function Home() {
   function auth(action, fields) {
     run(async () => {
       let u = await api({ action, ...fields });
+      breakTree(null);
       setUser(u);
       set(
         u.id
@@ -203,19 +251,13 @@ export default function Home() {
   }
   const settings = fresh ? "Mulai perjalanan" : "Pengaturan";
   const remaining = Math.max(0, Math.ceil((end - now) / 1000));
-  const taskSelect = (value) => (
-    <label>
-      Konsekuensi
-      <select name="task" defaultValue={value}>
-        {tasks.map((t) => (
-          <option key={t}>{t}</option>
-        ))}
-      </select>
-    </label>
-  );
+  const taskSelect = (value) => <TaskPicker value={value} />;
   const submit = (fn) => (e) => {
     e.preventDefault();
-    fn(Object.fromEntries(new FormData(e.currentTarget)));
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    if ("task" in fields && !(fields.task = fields.task.trim()))
+      return fail("Isi tugas khusus terlebih dahulu.");
+    fn(fields);
   };
   const warning = error && <p role="alert">{error}</p>;
   const login = modal === "Masuk",
@@ -275,6 +317,11 @@ export default function Home() {
         {page === 0 ? (
           <>
             <section className="hero">
+              <Garden
+                progress={progress}
+                broken={broken?.progress}
+                onClick={() => show("Pertumbuhan pohon")}
+              />
               <div className="eyebrow">
                 <Flame />
                 Waktu tanpa relapse
@@ -448,6 +495,9 @@ export default function Home() {
       </main>
       {dialog && (
         <Modal title={dialog} close={() => (fresh ? auth("logout") : show(""))}>
+          {dialog === "Pertumbuhan pohon" && (
+            <Preview progress={progress} goal={d.goal} />
+          )}
           {dialog === settings && (
             <form
               onSubmit={submit((f) => {
@@ -601,8 +651,8 @@ export default function Home() {
               {dialog === "Catat relapse" ? (
                 <>
                   <p>
-                    Hitungan akan dimulai lagi dari nol. Rekor dan riwayat tetap
-                    tersimpan.
+                    Pohon akan runtuh dan tunas baru muncul. Hitungan dimulai
+                    dari nol. Rekor dan riwayat tetap tersimpan.
                   </p>
                   {taskSelect(d.task)}
                   <small>

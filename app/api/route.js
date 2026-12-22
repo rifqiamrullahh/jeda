@@ -49,9 +49,13 @@ export async function POST(req) {
             Number.isSafeInteger(e.at) &&
             ["check", "reset", "urge"].includes(e.type) &&
             typeof e.note === "string" &&
-            typeof e.task === "string",
+            typeof e.task === "string" &&
+            e.task.length <= 100 &&
+            (e.type !== "reset" || !!e.task.trim()),
         ) ||
         typeof state.task !== "string" ||
+        !state.task.trim() ||
+        state.task.length > 100 ||
         JSON.stringify(state).length > 1000000
       )
         return error("Data tidak valid atau terlalu besar.");
