@@ -1,5 +1,5 @@
 "use client";
-import { Garden, Preview } from "./Tree";
+import { Garden, Preview, Tree } from "./Tree";
 import { useEffect, useState, useRef } from "react";
 import {
   Waves,
@@ -22,7 +22,8 @@ import {
   X,
   Pencil,
   UserRound,
-  Smartphone,
+  Trees,
+  Plus,
   Sunrise,
   CheckCircle2,
 } from "lucide-react";
@@ -131,6 +132,40 @@ function Modal({ title, close, children }) {
     </dialog>
   );
 }
+const addTitle = "Tambah kebiasaan",
+  listTitle = "Kebiasaan saya";
+function keyFor(u) {
+  return "jeda-current-" + (u.id || "example");
+}
+function HabitCard({ habit, active, now, onClick }) {
+  const reset = habit.events.find((e) => e.type === "reset");
+  const elapsed = Math.max(0, (now - (reset?.at ?? habit.start)) / day);
+  const pct = Math.min(100, Math.floor((elapsed * 100) / habit.goal));
+  const due = habit.events.some((e) => e.type === "reset" && !e.done);
+  return (
+    <button
+      type="button"
+      className="seed"
+      aria-pressed={active}
+      onClick={onClick}
+    >
+      <Tree
+        progress={Math.min(
+          1,
+          Math.floor(elapsed * 86400) / (86400 * habit.goal),
+        )}
+      />
+      <div>
+        <strong>{habit.name}</strong>
+        <small>
+          {Math.floor(elapsed)} / {habit.goal} hari · {pct}%
+        </small>
+        {due && <small className="due">Tugas menunggu</small>}
+      </div>
+      {active && <Check />}
+    </button>
+  );
+}
 export default function Home() {
   const [broken, breakTree] = useState(null);
   useEffect(() => {
@@ -140,33 +175,49 @@ export default function Home() {
   }, [broken]);
   const [now, time] = useState(0),
     [user, setUser] = useState({}),
-    [data, set] = useState(null),
+    [habits, setHabits] = useState([]),
+    [selected, select] = useState(null),
     [modal, open] = useState(""),
     [busy, lock] = useState(false),
     [error, fail] = useState(""),
     [end, timer] = useState(0),
     [page, go] = useState(0),
     [ready, init] = useState(false);
+  function restore(u) {
+    const stored = u.id
+      ? u.state
+      : JSON.parse(localStorage.getItem("jeda-example") || "null") || example();
+    const list =
+      stored?.habits ?? (stored ? [{ ...stored, id: "original" }] : []);
+    setHabits(list);
+    select(localStorage.getItem(keyFor(u)) || list[0]?.id);
+    setUser(u);
+    breakTree(null);
+  }
+  function activate(id) {
+    select(id);
+    breakTree(null);
+    fail("");
+    open("");
+    try {
+      localStorage.setItem(keyFor(user), id);
+    } catch {}
+  }
   useEffect(() => {
     time(Date.now());
     let t = setInterval(() => time(Date.now()), 1000);
     api({ action: "read" })
       .then((u) => {
-        breakTree(null);
-        setUser(u);
-        set(
-          u.id
-            ? u.state
-            : JSON.parse(localStorage.getItem("jeda-example") || "null") ||
-                example(),
-        );
+        restore(u);
         init(true);
       })
       .catch(() => fail("Gagal memuat sesi. Muat ulang halaman."));
     return () => clearInterval(t);
   }, []);
   if (!ready) return <main>{error || "Memuat Jeda…"}</main>;
-  const fresh = !data,
+  const data = habits.find((h) => h.id === selected) || habits[0],
+    fresh = !data,
+    creating = fresh || modal === addTitle,
     d = data || { name: "", start: now, goal: 30, events: [], task: tasks[0] },
     events = d.events;
   const resets = events.filter((e) => e.type === "reset"),
@@ -208,22 +259,30 @@ export default function Home() {
     }
   }
   function save(next) {
+    const list = creating
+      ? [...habits, next]
+      : habits.map((h) => (h.id === next.id ? next : h));
+    const state = { habits: list };
     return run(async () => {
       if (user.id) {
         let r = await api({
           action: "save",
-          state: next,
+          state,
           account: user.id,
           version: user.version,
         });
         setUser({ ...user, version: r.version });
-      } else localStorage.setItem("jeda-example", JSON.stringify(next));
+      } else localStorage.setItem("jeda-example", JSON.stringify(state));
       if (
         next.events.length > events.length &&
         next.events[0]?.type === "reset"
       )
         breakTree({ progress });
-      set(next);
+      setHabits(list);
+      if (creating) {
+        activate(next.id);
+        go(0);
+      }
       open("");
       time(Date.now());
     });
@@ -237,14 +296,7 @@ export default function Home() {
   function auth(action, fields) {
     run(async () => {
       let u = await api({ action, ...fields });
-      breakTree(null);
-      setUser(u);
-      set(
-        u.id
-          ? u.state
-          : JSON.parse(localStorage.getItem("jeda-example") || "null") ||
-              example(),
-      );
+      restore(u);
       open("");
       go(0);
     });
@@ -263,6 +315,21 @@ export default function Home() {
   const login = modal === "Masuk",
     dialog = fresh ? settings : modal;
   const edit = () => show(settings);
+  const cards = habits.map((h) => (
+    <HabitCard
+      key={h.id}
+      habit={h}
+      now={now}
+      active={d.id === h.id}
+      onClick={() => activate(h.id)}
+    />
+  ));
+  const addButton = (
+    <button type="button" className="addHabit" onClick={() => show(addTitle)}>
+      <Plus />
+      Tambah kebiasaan
+    </button>
+  );
   return (
     <>
       <header>
@@ -298,11 +365,18 @@ export default function Home() {
             <h1>{page ? "Riwayat" : "Progres saya"}</h1>
             {!user.id && <small className="example">Mode contoh</small>}
           </div>
-          <button className="habit" onClick={edit}>
-            <Smartphone />
-            <span>{d.name || "Pilih kebiasaan"}</span>
-            <ChevronDown />
-          </button>
+          <div className="pick">
+            <button
+              className="habit"
+              aria-label={"Pilih kebiasaan, aktif " + d.name}
+              onClick={() => show(listTitle)}
+            >
+              <Trees />
+              <span>{d.name || "Pilih kebiasaan"}</span>
+              <ChevronDown />
+            </button>
+            {addButton}
+          </div>
         </div>
         {!dialog && warning}
         {pending && (
@@ -318,6 +392,7 @@ export default function Home() {
           <>
             <section className="hero">
               <Garden
+                key={d.id}
                 progress={progress}
                 broken={broken?.progress}
                 onClick={() => show("Pertumbuhan pohon")}
@@ -364,6 +439,11 @@ export default function Home() {
                 </button>
               </div>
             </section>
+            {habits.length > 1 && (
+              <div className="grove" aria-label="Ringkasan kebiasaan">
+                {cards}
+              </div>
+            )}
             <div className="grid">
               <section>
                 <div className="row">
@@ -494,19 +574,51 @@ export default function Home() {
         )}
       </main>
       {dialog && (
-        <Modal title={dialog} close={() => (fresh ? auth("logout") : show(""))}>
+        <Modal
+          key={dialog}
+          title={dialog}
+          close={() => (fresh ? auth("logout") : show(""))}
+        >
+          {[
+            "Catat relapse",
+            "Check-in harian",
+            "Jeda sejenak",
+            "Selesaikan konsekuensi",
+            "Detail konsekuensi",
+            "Pertumbuhan pohon",
+          ].includes(dialog) && (
+            <small className="contextName">
+              <Trees /> {d.name}
+            </small>
+          )}
           {dialog === "Pertumbuhan pohon" && (
             <Preview progress={progress} goal={d.goal} />
           )}
-          {dialog === settings && (
+          {dialog === listTitle && (
+            <>
+              <div className="choices">{cards}</div>
+              {addButton}
+            </>
+          )}
+          {[settings, addTitle].includes(dialog) && (
             <form
               onSubmit={submit((f) => {
                 if (!f.name.trim()) return fail("Isi nama kebiasaan.");
-                const start = fresh ? new Date(f.start).getTime() : d.start;
+                if (
+                  habits.some(
+                    (h) =>
+                      (creating || h.id !== d.id) &&
+                      h.name.toLocaleLowerCase("id-ID") ===
+                        f.name.trim().toLocaleLowerCase("id-ID"),
+                  )
+                )
+                  return fail("Nama kebiasaan sudah dipakai. Pilih nama lain.");
+                const start = creating ? new Date(f.start).getTime() : d.start;
                 if (!Number.isFinite(start) || start > Date.now())
                   return fail("Waktu mulai belum boleh di masa depan.");
                 save({
-                  ...d,
+                  id: creating ? crypto.randomUUID() : d.id,
+                  events: creating ? [] : d.events,
                   start,
                   name: f.name.trim(),
                   goal: Number(f.goal),
@@ -520,11 +632,11 @@ export default function Home() {
                   name="name"
                   required
                   maxLength="60"
-                  defaultValue={d.name}
+                  defaultValue={creating ? "" : d.name}
                   placeholder="Misalnya, bermain gim"
                 />
               </label>
-              {fresh ? (
+              {creating ? (
                 <label>
                   Mulai sejak
                   <input
@@ -551,12 +663,12 @@ export default function Home() {
                   type="number"
                   required
                   name="goal"
-                  defaultValue={d.goal}
+                  defaultValue={creating ? 30 : d.goal}
                   min="1"
                   max="3650"
                 />
               </label>
-              {taskSelect(d.task)}
+              {taskSelect(creating ? tasks[0] : d.task)}
               <button disabled={busy} className="primary">
                 Simpan
               </button>
@@ -651,8 +763,9 @@ export default function Home() {
               {dialog === "Catat relapse" ? (
                 <>
                   <p>
-                    Pohon akan runtuh dan tunas baru muncul. Hitungan dimulai
-                    dari nol. Rekor dan riwayat tetap tersimpan.
+                    Pohon ini akan runtuh dan tumbuh kembali dari tunas. Hanya
+                    hitungan kebiasaan ini yang kembali ke nol. Rekor dan
+                    riwayat tetap tersimpan.
                   </p>
                   {taskSelect(d.task)}
                   <small>

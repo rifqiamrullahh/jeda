@@ -34,7 +34,7 @@ export async function POST(req) {
       if (action === "read") return reply(user || {});
       if (!user || user.id !== account)
         return error("Sesi berubah. Muat ulang halaman.", 401);
-      if (
+      const invalidHabit = (state) =>
         !state ||
         typeof state.name !== "string" ||
         !state.name.trim() ||
@@ -55,7 +55,24 @@ export async function POST(req) {
         ) ||
         typeof state.task !== "string" ||
         !state.task.trim() ||
-        state.task.length > 100 ||
+        state.task.length > 100;
+      const list = state?.habits;
+      const previous =
+        user.state?.habits ?? (user.state ? [{ id: "original" }] : []);
+      if (
+        !Array.isArray(list) ||
+        !list.length ||
+        list.some(
+          (h) =>
+            invalidHabit(h) ||
+            typeof h.id !== "string" ||
+            !h.id ||
+            h.id.length > 64,
+        ) ||
+        new Set(list.map((h) => h.id)).size !== list.length ||
+        new Set(list.map((h) => h.name.trim().toLocaleLowerCase("id-ID")))
+          .size !== list.length ||
+        previous.some((old) => !list.some((h) => h.id === old.id)) ||
         JSON.stringify(state).length > 1000000
       )
         return error("Data tidak valid atau terlalu besar.");

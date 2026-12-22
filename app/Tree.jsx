@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useState, useId } from "react";
 import { ChevronRight } from "lucide-react";
 const stages = [
   "Tunas",
@@ -19,7 +19,7 @@ const clusters = [
   [74, -124, 0.62, 3],
   [0, -164, 0.7, 3],
 ];
-function Crown({ index, level }) {
+function Crown({ index, level, uid }) {
   const [x, y, s] = clusters[index];
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -32,7 +32,7 @@ function Crown({ index, level }) {
         }}
       >
         <g className="sway" style={{ animationDelay: -index * 1.2 + "s" }}>
-          <ellipse rx="42" ry="29" fill="url(#canopy)" />
+          <ellipse rx="42" ry="29" fill={"url(#" + uid + "canopy)"} />
           {Array.from({ length: 38 }, (_, i) => {
             const a = i * 2.4,
               r = Math.sqrt((i + 1) / 38),
@@ -76,14 +76,14 @@ function Crown({ index, level }) {
     </g>
   );
 }
-const Plant = memo(function Plant({ progress }) {
+const Plant = memo(function Plant({ progress, uid }) {
   const level = phase(progress),
     size = 0.45 + 0.55 * Math.sqrt(Math.min(1, progress));
   return (
     <g transform={`scale(${size})`}>
       <g className="wood">
         <path
-          fill="url(#wood)"
+          fill={"url(#" + uid + "wood)"}
           d="M-34 1C-6 -7 2 -40 -11 -62 Q-16 -74 -50 -100 Q-14 -84 -8 -77 Q-5 -98 -15 -126 Q2 -107 1 -83 Q33 -90 54 -118 Q41 -83 2 -71 C21 -46 -9 -9 33 1Z"
         />
         <path
@@ -117,13 +117,17 @@ const Plant = memo(function Plant({ progress }) {
         </g>
       ) : (
         clusters.map(
-          (c, i) => c[3] <= level && <Crown index={i} level={level} key={i} />,
+          (c, i) =>
+            c[3] <= level && (
+              <Crown uid={uid} index={i} level={level} key={i} />
+            ),
         )
       )}
     </g>
   );
 });
 export function Tree({ progress, broken }) {
+  const uid = useId();
   return (
     <svg
       viewBox="0 0 300 255"
@@ -131,21 +135,21 @@ export function Tree({ progress, broken }) {
       className={"tree " + (broken != null ? "rebirth" : "")}
     >
       <defs>
-        <linearGradient id="canopy" x2="0" y2="1">
+        <linearGradient id={uid + "canopy"} x2="0" y2="1">
           <stop stopColor="#77f1a3" />
           <stop offset="1" stopColor="#046459" />
         </linearGradient>
-        <linearGradient id="wood">
+        <linearGradient id={uid + "wood"}>
           <stop stopColor="#844844" />
           <stop offset=".65" stopColor="#bd7751" />
           <stop offset="1" stopColor="#ffcc86" />
         </linearGradient>
-        <radialGradient id="halo">
+        <radialGradient id={uid + "halo"}>
           <stop stopColor="#5cfab3" stopOpacity=".45" />
           <stop offset="1" stopColor="#4affa2" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <circle cx="150" cy="130" r="125" fill="url(#halo)" />
+      <circle cx="150" cy="130" r="125" fill={"url(#" + uid + "halo)"} />
       <g transform="translate(150 208)">
         <path
           fill="#102638"
@@ -155,15 +159,15 @@ export function Tree({ progress, broken }) {
           fill="#215556"
           d="M-96 4L-34 12L-20 31L-56 25ZM0 12L87 3L52 20L10 38Z"
         />
-        <ellipse rx="93" ry="13" cy="2" fill="url(#canopy)" />
+        <ellipse rx="93" ry="13" cy="2" fill={"url(#" + uid + "canopy)"} />
         <ellipse rx="46" ry="6" cy="2" fill="#0a554b" />
         {broken != null && (
           <g className="fall">
-            <Plant progress={broken} />
+            <Plant uid={uid} progress={broken} />
           </g>
         )}
         <g className="grow">
-          <Plant progress={progress} />
+          <Plant uid={uid} progress={progress} />
         </g>
         {Array.from({ length: 19 }, (_, i) => (
           <circle

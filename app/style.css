@@ -722,3 +722,121 @@ dialog {
 .garden span {
   flex: none;
 }
+.pick,
+.addHabit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.addHabit {
+  color: var(--mint);
+  background: #143534;
+  padding: 0 16px;
+}
+.grove,
+.choices {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
+.grove {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+.seed {
+  justify-content: flex-start;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: #101b2d;
+  text-align: left;
+  padding: 10px 14px;
+  gap: 12px;
+}
+.seed[aria-pressed="true"] {
+  border-color: #4bc9ab;
+  background: #102c34;
+}
+.seed > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.seed > .tree {
+  width: 68px;
+  height: 60px;
+  flex: none;
+}
+.seed .tree * {
+  animation: none !important;
+}
+.seed small {
+  margin-top: 3px;
+}
+.seed > svg:last-child {
+  margin-left: auto;
+  color: var(--mint);
+}
+.seed .due {
+  color: #ffd2ab;
+}
+dialog .addHabit {
+  width: 100%;
+}
+@media (max-width: 700px) {
+  .heading {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .pick {
+    width: 100%;
+    gap: 7px;
+  }
+  .pick button {
+    flex: auto;
+    min-width: 0;
+    font-size: 12px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+  .pick .habit span {
+    max-width: 34vw;
+  }
+  .pick .addHabit {
+    flex: none;
+  }
+  .grove {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .grove .seed {
+    position: relative;
+    flex-direction: column;
+    text-align: center;
+    gap: 2px;
+    padding: 9px;
+    font-size: 13px;
+  }
+  .grove .seed small {
+    font-size: 11px;
+  }
+  .grove .seed > svg:last-child {
+    position: absolute;
+    top: 8px;
+    right: 9px;
+    width: 15px;
+  }
+}
+@media (max-width: 360px) {
+  .pick .habit svg:first-child {
+    display: none;
+  }
+  .pick .habit span {
+    max-width: 29vw;
+  }
+}
+.contextName {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mint);
+  margin-bottom: 14px;
+  font-weight: 700;
+}

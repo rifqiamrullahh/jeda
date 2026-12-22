@@ -1,6 +1,12 @@
 # Jeda
 
-Aplikasi Next.js dan CSS responsif untuk memantau satu kebiasaan per akun. Buka Masuk → Daftar untuk memulai. Mode contoh berisi simulasi 12 hari dan disimpan terpisah di browser. Hindari memasukkan informasi pribadi di mode contoh.
+Aplikasi Next.js dan CSS responsif untuk memantau beberapa kebiasaan per akun. Buka Masuk → Daftar untuk memulai. Mode contoh berisi simulasi 12 hari dan disimpan terpisah di browser. Hindari memasukkan informasi pribadi di mode contoh.
+
+## Mengelola kebiasaan
+
+Pilih **Tambah kebiasaan** untuk menentukan nama, waktu mulai, target dan konsekuensi. Tekan kartu pohon atau nama kebiasaan untuk berpindah. Pengaturan, riwayat, check-in dan relapse berlaku untuk kebiasaan aktif. Pilihan terakhir diingat per akun di perangkat tersebut.
+
+Data lama otomatis dibaca sebagai kebiasaan pertama. Saat disimpan, kolom JSONB yang sudah ada menyimpan daftar kebiasaan dengan ID masing-masing. Muat ulang tab lama sebelum melakukan perubahan.
 
 ## Menjalankan aplikasi
 
