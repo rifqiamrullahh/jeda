@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
         cover.setBackgroundColor(NIGHT);
         cover.setPadding(dp(24),0,dp(24),0);
         ImageView mark=new ImageView(this);
-        mark.setImageResource(R.drawable.waves);
+        mark.setImageResource(R.drawable.launcher);
         cover.addView(mark,dp(112),dp(112));
         TextView title=new TextView(this);
         title.setText("Jeda");
@@ -236,7 +236,7 @@ public final class MainActivity extends Activity {
         });
     }
     @Override protected void onPause(){web.onPause();CookieManager.getInstance().flush();super.onPause();}
-    @Override protected void onResume(){super.onResume();web.onResume();}
+    @Override protected void onResume(){super.onResume();web.onResume();Morning.restoreIfMissing(this);}
     @Override protected void onDestroy(){
         cover.removeCallbacks(timeout);
         ((ViewGroup)web.getParent()).removeView(web);

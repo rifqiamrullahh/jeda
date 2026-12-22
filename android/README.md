@@ -16,3 +16,7 @@ Build menghasilkan build/Jeda-1.1.0.apk. Pasang sebagai pembaruan 1.0.0. Setelah
 Aplikasi menerima waktu mulai atau relapse terakhir melalui WebMessagePort setelah data akun dimuat dan setiap kali tersimpan. Pengingat memakai salinan lokal terakhir, tidak mengambil data baru di latar belakang. Nama kebiasaan hanya disimpan jika diizinkan. Keluar atau berganti akun menghapus salinan pengingat. Tidak ada pengingat untuk mode contoh.
 
 Uji logika dengan javac -d build/test src/Progress.java test/ProgressTest.java lalu java -ea -cp build/test id.qreativa.jeda.ProgressTest dari direktori android.
+
+## 1.1.1 · Ikon dan pemulihan jadwal
+
+Ikon tunas dan gelombang tersedia di peluncur, layar pemuatan, dan notifikasi. Saat aplikasi kembali aktif, Jeda memeriksa apakah jadwal hilang dan memasang ulang jika diperlukan. Penerima alarm tetap bekerja secara lokal dengan data terakhir tanpa membuka halaman. Setelah paksa berhenti, buka kembali aplikasi. Android dapat menunda alarm saat penghematan daya aktif.

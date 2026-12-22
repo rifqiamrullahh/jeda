@@ -45,14 +45,24 @@ public final class Morning extends BroadcastReceiver {
         p.edit().putString("account",account).putString("items",data).putInt("minute",minute).putBoolean("names",names).apply();
         if(changed)schedule(c);
     }
+    static void restoreIfMissing(Context c){
+        SharedPreferences p=prefs(c);
+        if(!p.contains("items"))return;
+        PendingIntent existing=PendingIntent.getBroadcast(c,ID,new Intent(c,Morning.class).setAction(ACTION),
+            PendingIntent.FLAG_NO_CREATE|PendingIntent.FLAG_IMMUTABLE);
+        // Avoid replacing today's alarm while Android may still be deferring it.
+        if(existing==null || p.getLong("scheduledAt",0L)<System.currentTimeMillis()-18000000L)
+            schedule(c);
+    }
     static void schedule(Context c){
         SharedPreferences p=prefs(c);
         AlarmManager am=c.getSystemService(AlarmManager.class);
         PendingIntent alarm=PendingIntent.getBroadcast(c,ID,new Intent(c,Morning.class).setAction(ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        if(!p.contains("items")){am.cancel(alarm);return;}
+        if(!p.contains("items")){am.cancel(alarm);alarm.cancel();p.edit().remove("scheduledAt").apply();return;}
         long when=Progress.next(ZonedDateTime.now(),p.getInt("minute",420)).toInstant().toEpochMilli();
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,alarm);
+        p.edit().putLong("scheduledAt",when).apply();
     }
     @Override public void onReceive(Context c,Intent intent){
         SharedPreferences p=prefs(c);
@@ -91,6 +101,7 @@ public final class Morning extends BroadcastReceiver {
         String title=items.length()==1?"Selamat pagi 🌱":"Selamat, Anda terus bertahan! 🌱";
         Notification n=new Notification.Builder(c,CHANNEL).setContentTitle(title)
             .setContentText(body.toString().split("\n")[0]).setStyle(new Notification.BigTextStyle().bigText(body.toString()))
+            .setLargeIcon(android.graphics.drawable.Icon.createWithResource(c,R.drawable.badge))
             .setSmallIcon(R.drawable.notify).setColor(Color.rgb(26,157,133)).setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(pub).setContentIntent(open).setAutoCancel(true).build();
         try{manager(c).notify(ID,n);return true;}catch(SecurityException e){return false;}

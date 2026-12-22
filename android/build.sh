@@ -13,7 +13,7 @@ java com.sun.tools.javac.Main -source 8 -target 8 -bootclasspath "$tools/core-la
 "$tools/d8" --release --min-api 26 --lib "$jar" --output "$work/dex" "$work"/classes/id/qreativa/jeda/*.class
 (cd "$work/dex" && zip -q "$work/app.apk" classes.dex)
 "$tools/zipalign" -f 4 "$work/app.apk" "$work/aligned.apk"
-out=build/Jeda-1.1.0.apk
+out=build/Jeda-1.1.1.apk
 "$tools/apksigner" sign --ks "$JEDA_KEYSTORE" --ks-key-alias jeda --ks-pass env:JEDA_PASSWORD --v4-signing-enabled false --out "$out" "$work/aligned.apk"
 "$tools/apksigner" verify --verbose --print-certs "$out"
 "$tools/zipalign" -c 4 "$out"
