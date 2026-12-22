@@ -1,0 +1,9 @@
+<resources>
+ <color name="night">#080F1C</color>
+ <style name="Jeda" parent="android:style/Theme.Material.NoActionBar">
+  <item name="android:windowBackground">@color/night</item>
+  <item name="android:statusBarColor">@color/night</item>
+  <item name="android:navigationBarColor">@color/night</item>
+  <item name="android:colorAccent">#62E9C6</item>
+ </style>
+</resources>
