@@ -98,6 +98,108 @@ public final class MainActivity extends Activity {
         });
         load();
     }
+    private WebMessagePort channel;
+    private String account="";
+    private org.json.JSONArray items=new org.json.JSONArray();
+    private boolean offered;
+    private Runnable afterPermission;
+
+    private void connectReminders(){
+        if(channel!=null)channel.close();
+        WebMessagePort[] ports=web.createWebMessageChannel();
+        channel=ports[0];
+        channel.setWebMessageCallback(new WebMessagePort.WebMessageCallback(){
+            @Override public void onMessage(WebMessagePort port,WebMessage message){
+                if(port!=channel || !HOME.equals(web.getUrl()) || isFinishing() || isDestroyed())return;
+                String data=message.getData();
+                if("settings".equals(data)){settings();return;}
+                try{
+                    org.json.JSONObject snapshot=new org.json.JSONObject(data);
+                    items=snapshot.getJSONArray("items");
+                    account=snapshot.getString("account");
+                    android.content.SharedPreferences p=Morning.prefs(MainActivity.this);
+                    boolean enabled=!account.isEmpty()&&account.equals(p.getString("account",""));
+                    Morning.update(MainActivity.this,account,items,enabled,p.getBoolean("names",false),p.getInt("minute",420));
+                    if(!offered&&!account.isEmpty()&&items.length()>0&&!enabled&&!p.getBoolean("asked",false)){
+                        offered=true;
+                        p.edit().putBoolean("asked",true).apply();
+                        settings();
+                    }
+                }catch(org.json.JSONException ignored){}
+            }
+        });
+        web.postWebMessage(new WebMessage("jeda:android:1",new WebMessagePort[]{ports[1]}),Uri.parse(HOME));
+    }
+    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+    private void settings(){
+        if(account.isEmpty()||items.length()==0){toast("Masuk dan tambahkan kebiasaan untuk menerima notifikasi.");return;}
+        android.content.SharedPreferences p=Morning.prefs(this);
+        int minute=p.getInt("minute",420);
+        LinearLayout layout=new LinearLayout(this);
+        layout.setPadding(dp(22),dp(10),dp(22),dp(8));
+        layout.setOrientation(LinearLayout.VERTICAL);
+        TextView info=new TextView(this);
+        info.setText("Terima progres harian dari data terakhir di HP ini. Waktu pengiriman mengikuti jam lokal dan bisa tertunda oleh Android.");
+        info.setTextSize(15);
+        layout.addView(info);
+        TimePicker clock=new TimePicker(this,null,android.R.attr.timePickerStyle);
+        clock.setIs24HourView(true);
+        clock.setHour(minute/60);
+        clock.setMinute(minute%60);
+        layout.addView(clock);
+        CheckBox names=new CheckBox(this);
+        names.setText("Tampilkan nama kebiasaan");
+        names.setChecked(p.getBoolean("names",false));
+        layout.addView(names);
+        Button test=new Button(this);
+        test.setText("Coba notifikasi");
+        test.setOnClickListener(v->authorize(()->{
+            try{
+                if(Morning.send(this,items,names.isChecked()))toast("Periksa panel notifikasi.");
+            }catch(org.json.JSONException ignored){}
+        }));
+        layout.addView(test);
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(layout);
+        android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this)
+            .setTitle("Notifikasi pagi").setView(scroll)
+            .setPositiveButton(p.contains("items")?"Simpan":"Aktifkan",(d,w)->{
+                int at=clock.getHour()*60+clock.getMinute();
+                authorize(()->{
+                    try{
+                        Morning.update(this,account,items,true,names.isChecked(),at);
+                        toast(String.format(java.util.Locale.US,"Notifikasi harian aktif sekitar %02d.%02d",at/60,at%60));
+                    }catch(org.json.JSONException ignored){}
+                });
+            }).setNegativeButton("Batal",null);
+        if(p.contains("items"))dialog.setNeutralButton("Matikan",(d,w)->{
+            try{Morning.update(this,account,items,false,false,420);toast("Notifikasi dimatikan.");}catch(org.json.JSONException ignored){}
+        });
+        dialog.show();
+    }
+    private void authorize(Runnable action){
+        Morning.manager(this);
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            afterPermission=action;
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},77);
+        }else if(Morning.allowed(this))action.run();
+        else permissionsHelp();
+    }
+    private void permissionsHelp(){
+        new android.app.AlertDialog.Builder(this).setTitle("Notifikasi belum diizinkan")
+            .setMessage("Izinkan notifikasi Jeda di Android, lalu aktifkan kembali dari Pengaturan di Jeda.")
+            .setNegativeButton("Batal",null)
+            .setPositiveButton("Buka pengaturan",(d,w)->startActivity(new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName())))
+            .show();
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(request,permissions,results);
+        if(request==77){
+            Runnable action=afterPermission;
+            afterPermission=null;
+            if(action!=null && Morning.allowed(this))action.run();else permissionsHelp();
+        }
+    }
     private void checkReady(){
         if(failed || isFinishing() || isDestroyed()) return;
         web.evaluateJavascript("!!document.querySelector('main .hero')", result->{
@@ -106,6 +208,7 @@ public final class MainActivity extends Activity {
                 cover.removeCallbacks(timeout);
                 cover.setVisibility(View.GONE);
                 web.requestFocus();
+                connectReminders();
             } else cover.postDelayed(this::checkReady,250);
         });
     }
@@ -137,6 +240,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy(){
         cover.removeCallbacks(timeout);
         ((ViewGroup)web.getParent()).removeView(web);
+        if(channel!=null)channel.close();
         web.destroy();
         super.onDestroy();
     }

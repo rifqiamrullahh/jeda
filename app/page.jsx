@@ -1,4 +1,5 @@
 "use client";
+import { useReminder, ReminderButton } from "./Reminder";
 import { Garden, Preview, Tree } from "./Tree";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -203,6 +204,7 @@ export default function Home() {
       .catch(() => fail("Gagal memuat sesi. Muat ulang halaman."));
     return () => clearInterval(t);
   }, []);
+  const reminder = useReminder(ready, user.id, habits);
   if (!ready) return <main>{error || "Memuat Jeda…"}</main>;
   const data = habits.find((h) => h.id === selected) || habits[0],
     fresh = !data,
@@ -519,6 +521,7 @@ export default function Home() {
               {addButton}
             </>
           )}
+          {dialog === settings && !fresh && <ReminderButton port={reminder} />}
           {[settings, addTitle].includes(dialog) && (
             <form
               onSubmit={submit((f) => {
